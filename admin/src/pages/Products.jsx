@@ -84,6 +84,9 @@ export default function Products() {
     preview: [],
     homeSections: [],
     codAvailable: true,
+    prescriptionRequired: false,
+    returnable: false,
+    returnDays: 7,
     isPublished: true,
     hasVariants: false,
     selectedAttributes: [],
@@ -118,6 +121,9 @@ export default function Products() {
       images: [],
       preview: [],
       codAvailable: true,
+      prescriptionRequired: false,
+      returnable: false,
+      returnDays: 7,
       isPublished: true,
       hasVariants: false,
       selectedAttributes: [],
@@ -439,6 +445,9 @@ setSubcategories(sc.data.data || []);
       slug: product.slug || "",
       homeSections: product.homeSections || [],
       longDescription: product.longDescription || "",
+      prescriptionRequired: product.prescriptionRequired === true,
+      returnable: product.returnable === true,
+      returnDays: [3, 7].includes(Number(product.returnDays)) ? Number(product.returnDays) : 7,
       metaKeywords: product.metaKeywords || "",
       specifications:
         product.specifications && product.specifications.length > 0
@@ -1593,6 +1602,59 @@ setSubcategories(sc.data.data || []);
                       setForm({ ...form, codAvailable: !form.codAvailable })
                     }
                   />
+                </div>
+
+                {/* PRESCRIPTION — customer must upload one at checkout */}
+                <div className="flex justify-between items-center col-span-2">
+                  <div>
+                    <span className="text-white">Prescription Required</span>
+                    <p className="text-xs text-white/50">
+                      Checkout asks for a prescription only when the cart has a product with this on.
+                    </p>
+                  </div>
+                  <Toggle
+                    value={form.prescriptionRequired}
+                    onChange={() =>
+                      setForm({ ...form, prescriptionRequired: !form.prescriptionRequired })
+                    }
+                  />
+                </div>
+
+                {/* RETURN POLICY — off by default */}
+                <div className="col-span-2 rounded-lg border border-white/10 p-3">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <span className="text-white">Return Policy</span>
+                      <p className="text-xs text-white/50">
+                        {form.returnable
+                          ? `Customers can request a return within ${form.returnDays} days of delivery.`
+                          : "Not returnable."}
+                      </p>
+                    </div>
+                    <Toggle
+                      value={form.returnable}
+                      onChange={() => setForm({ ...form, returnable: !form.returnable })}
+                    />
+                  </div>
+                  {form.returnable && (
+                    <div className="mt-3 flex items-center gap-2">
+                      <span className="text-sm text-white/70 mr-1">Return window:</span>
+                      {[3, 7].map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => setForm({ ...form, returnDays: d })}
+                          className={`px-4 py-1.5 rounded-lg text-sm font-semibold border transition ${
+                            Number(form.returnDays) === d
+                              ? "bg-[var(--primary)] border-[var(--primary)] text-white"
+                              : "border-white/20 text-white/70 hover:bg-white/10"
+                          }`}
+                        >
+                          {d} days
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="flex justify-between col-span-2">
                   <span className="text-white">Published</span>

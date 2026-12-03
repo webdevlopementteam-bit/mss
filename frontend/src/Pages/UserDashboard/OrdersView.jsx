@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import * as orderService from "../../api/orderService";
 import { canUserCancel } from "../../utils/orderStatus";
+import { getReturnInfo } from "../../utils/returns";
 import {
   C,
   Ico,
@@ -28,7 +29,9 @@ export default function OrdersView() {
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState(null);
   const [localToastMsg, setLocalToast] = useState("");
-  const [expanded, setExpanded] = useState(null); 
+  const [expanded, setExpanded] = useState(null);
+  // Return request modal: { order, selected: Set<index>, reason, saving }
+  const [returnModal, setReturnModal] = useState(null);
 
    const [filter, setFilter] = useState(searchParams.get("filter") || "total");  
 
@@ -101,6 +104,30 @@ export default function OrdersView() {
       showToast(error.response?.data?.message || "Failed to cancel order.");
     } finally {
       setModal(null);
+    }
+  };
+
+  const openReturn = (o) => {
+    const { eligible } = getReturnInfo(o);
+    setReturnModal({ order: o, selected: new Set(eligible), reason: "", saving: false });
+  };
+
+  const submitReturn = async () => {
+    const { order, selected, reason } = returnModal;
+    if (selected.size === 0) return toast.error("Select at least one item to return");
+    if (!reason.trim()) return toast.error("Please tell us why you want to return");
+    try {
+      setReturnModal((m) => ({ ...m, saving: true }));
+      const { data } = await orderService.requestReturn(order._id, {
+        itemIndexes: [...selected],
+        reason: reason.trim(),
+      });
+      setOrders((prev) => prev.map((o) => (o._id === order._id ? data.order : o)));
+      setReturnModal(null);
+      showToast("Return request submitted. We'll get back to you soon.");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not submit return request");
+      setReturnModal((m) => (m ? { ...m, saving: false } : m));
     }
   };
 
@@ -469,6 +496,9 @@ export default function OrdersView() {
                           )}
                           <div style={{ fontSize: 12, color: C.muted }}>
                             Qty: {item.quantity}
+                            <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 600, color: item.returnable ? C.success : C.subtle }}>
+                              · {item.returnable ? `${item.returnDays}-day return` : "Non-returnable"}
+                            </span>
                           </div>
                         </div>
                         <div
@@ -532,6 +562,38 @@ export default function OrdersView() {
                     ))}
                   </div>
 
+                  {/* Return status / window */}
+                  {o.orderStatus === "delivered" && (() => {
+                    const rr = o.returnRequest;
+                    const info = getReturnInfo(o);
+                    const fmt = (d) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+                    let tone = { bg: "#fafafa", fg: C.muted, border: C.border };
+                    let text = "";
+                    if (rr?.status) {
+                      const map = {
+                        requested: [C.warnBg, C.warn, "Return requested — our team will review it shortly."],
+                        approved: [C.infoBg, C.info, "Return approved — we'll arrange the pickup / next steps."],
+                        rejected: [C.redLight, C.red, "Return request was not approved."],
+                        completed: [C.successBg, C.success, "Return completed."],
+                      }[rr.status];
+                      tone = { bg: map[0], fg: map[1], border: "transparent" };
+                      text = map[2] + (rr.adminNote ? ` Note: ${rr.adminNote}` : "");
+                    } else if (info.eligible.length) {
+                      tone = { bg: C.successBg, fg: C.success, border: "transparent" };
+                      text = `Return available until ${fmt(info.openUntil)}.`;
+                    } else if (info.closedOn) {
+                      text = `Return window closed on ${fmt(info.closedOn)}.`;
+                    } else if (!info.anyReturnable) {
+                      text = "Items in this order are not returnable.";
+                    }
+                    if (!text) return null;
+                    return (
+                      <div style={{ background: tone.bg, color: tone.fg, border: `1px solid ${tone.border}`, borderRadius: 10, padding: "10px 14px", marginBottom: 16, fontSize: 13, fontWeight: 600 }}>
+                        {text}
+                      </div>
+                    );
+                  })()}
+
                   {/* Action buttons */}
                   <div
                     style={{
@@ -593,6 +655,28 @@ export default function OrdersView() {
                       </>
                     )}
 
+                    {o.orderStatus === "delivered" && !o.returnRequest?.status && getReturnInfo(o).eligible.length > 0 && (
+                      <button
+                        onClick={() => openReturn(o)}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 7,
+                          padding: "9px 18px",
+                          borderRadius: 9,
+                          fontSize: 13,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          border: `1.5px solid ${C.redMid}`,
+                          background: C.redLight,
+                          color: C.red,
+                        }}
+                      >
+                        <Ico d={I.refresh} size={14} color={C.red} />
+                        Request Return
+                      </button>
+                    )}
+
                     {canCancel && (
                       <button
                         onClick={() => setModal({ id: o._id })}
@@ -632,6 +716,74 @@ export default function OrdersView() {
           onConfirm={confirmCancel}
           onCancel={() => setModal(null)}
         />
+      )}
+
+      {returnModal && (
+        <div
+          onClick={() => !returnModal.saving && setReturnModal(null)}
+          style={{ position: "fixed", inset: 0, zIndex: 100, background: "rgba(2,28,44,.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ background: C.white, borderRadius: 16, width: "100%", maxWidth: 460, padding: 22, boxShadow: "0 20px 50px rgba(0,0,0,.25)" }}
+          >
+            <div style={{ fontSize: 17, fontWeight: 700, color: C.text }}>Request a return</div>
+            <div style={{ fontSize: 12.5, color: C.muted, marginTop: 4 }}>
+              Order #{returnModal.order._id.slice(-8).toUpperCase()} · select the items you want to return
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, margin: "16px 0" }}>
+              {getReturnInfo(returnModal.order).eligible.map((i) => {
+                const item = returnModal.order.orderItems[i];
+                const checked = returnModal.selected.has(i);
+                return (
+                  <label key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 10, border: `1.5px solid ${checked ? C.redMid : C.border}`, background: checked ? C.redLight : "#fff", cursor: "pointer" }}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        setReturnModal((m) => {
+                          const next = new Set(m.selected);
+                          next.has(i) ? next.delete(i) : next.add(i);
+                          return { ...m, selected: next };
+                        })
+                      }
+                    />
+                    <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: C.text }}>{item.name}</span>
+                    <span style={{ fontSize: 12, color: C.muted }}>Qty {item.quantity}</span>
+                  </label>
+                );
+              })}
+            </div>
+
+            <textarea
+              rows={3}
+              value={returnModal.reason}
+              onChange={(e) => setReturnModal((m) => ({ ...m, reason: e.target.value }))}
+              placeholder="Reason for return (e.g. damaged, wrong item, expired)"
+              style={{ width: "100%", borderRadius: 10, border: `1.5px solid ${C.border}`, padding: "10px 12px", fontSize: 13, color: C.text, outline: "none", resize: "vertical" }}
+            />
+
+            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 16 }}>
+              <button
+                type="button"
+                disabled={returnModal.saving}
+                onClick={() => setReturnModal(null)}
+                style={{ padding: "9px 16px", borderRadius: 9, fontSize: 13, fontWeight: 600, border: `1.5px solid ${C.border}`, background: "#fff", color: C.muted, cursor: "pointer" }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={returnModal.saving}
+                onClick={submitReturn}
+                style={{ padding: "9px 18px", borderRadius: 9, fontSize: 13, fontWeight: 700, border: "none", background: C.red, color: "#fff", cursor: "pointer", opacity: returnModal.saving ? 0.6 : 1 }}
+              >
+                {returnModal.saving ? "Submitting…" : "Submit request"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <Toast msg={localToastMsg} onClose={() => setLocalToast("")} />

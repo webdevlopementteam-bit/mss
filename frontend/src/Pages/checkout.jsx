@@ -8,6 +8,7 @@ import {
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import * as orderService from "../api/orderService";
+import API from "../api/axios";
 import { loadRazorpayScript } from "../utils/loadRazorpay";
 
 const IMG_URL = import.meta.env.VITE_IMAGE_BASE_URL; // ✅ add this
@@ -53,6 +54,34 @@ const Checkout = () => {
 
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [prescription, setPrescription] = useState(null);
+
+  // Which cart products need a prescription. Read fresh from the server —
+  // cart items saved in the browser may predate the admin's setting.
+  const [rxFlags, setRxFlags] = useState({});
+  useEffect(() => {
+    const ids = [...new Set(cart.map((item) => getProductId(item)).filter(Boolean))];
+    let cancelled = false;
+    Promise.all(
+      ids.map((pid) =>
+        API.get(`/product/${pid}`)
+          .then((res) => [pid, res.data?.data?.product?.prescriptionRequired === true])
+          .catch(() => [pid, undefined])
+      )
+    ).then((entries) => {
+      if (!cancelled) setRxFlags(Object.fromEntries(entries.filter(([, v]) => v !== undefined)));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [cart]);
+
+  const rxItemNames = cart
+    .filter((item) => {
+      const pid = getProductId(item);
+      return pid in rxFlags ? rxFlags[pid] : item.prescriptionRequired === true;
+    })
+    .map((item) => item.title ?? item.name);
+  const needsPrescription = rxItemNames.length > 0;
   const [dragOver, setDragOver] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -188,7 +217,7 @@ const Checkout = () => {
       [!formData.city.trim(), "Please enter your city"],
       [!formData.state.trim(), "Please enter your state"],
       [!formData.pincode.trim(), "Please enter your pincode"],
-      [!prescription, "Please upload your prescription to continue"],
+      [needsPrescription && !prescription, "Please upload your prescription to continue"],
     ];
     for (const [condition, message] of checks) {
       if (condition) {
@@ -255,8 +284,10 @@ const Checkout = () => {
         formDataToSend.append(key, value);
       });
 
-      // Prescription
-      formDataToSend.append("prescription", prescription);
+      // Prescription (only when an item in the cart requires one)
+      if (needsPrescription && prescription) {
+        formDataToSend.append("prescription", prescription);
+      }
 
       const { data } = await orderService.createOrder(formDataToSend);
 
@@ -628,7 +659,8 @@ const Checkout = () => {
               </div>
             </div>
 
-            {/* Step 3 — Upload Prescription */}
+            {/* Step 3 — Upload Prescription (only for products that need one) */}
+            {needsPrescription && (
             <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-[0_1px_4px_rgba(0,0,0,0.06)] border border-gray-100">
               <StepHeader
                 number="3"
@@ -640,7 +672,7 @@ const Checkout = () => {
                     </span>
                   </span>
                 }
-                subtitle="A valid prescription is mandatory for dispensing medicines"
+                subtitle={`A valid prescription is required for: ${rxItemNames.join(", ")}`}
               />
 
               {!prescription ? (
@@ -763,11 +795,12 @@ const Checkout = () => {
                 licensed pharmacists for verification.
               </p>
             </div>
+            )}
 
-            {/* Step 4 — Payment */}
+            {/* Step 4 — Payment (step 3 when no prescription is needed) */}
             <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-[0_1px_4px_rgba(0,0,0,0.06)] border border-gray-100">
               <StepHeader
-                number="4"
+                number={needsPrescription ? "4" : "3"}
                 title="Payment Method"
                 subtitle="Choose how you'd like to pay"
               />

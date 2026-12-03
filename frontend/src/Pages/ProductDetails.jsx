@@ -781,6 +781,19 @@ const ProductDetails = () => {
                   <i className="fa-solid fa-money-bill-wave text-[12px] !text-[#023350]"></i> COD Available
                 </span>
               )}
+              {product.prescriptionRequired && (
+                <span className="inline-flex items-center gap-1.5 font-semibold px-3 py-1.5 rounded-lg bg-amber-50 !text-amber-700">
+                  <i className="fa-solid fa-file-prescription text-[12px] !text-amber-700"></i> Prescription required
+                </span>
+              )}
+              <span
+                className={`inline-flex items-center gap-1.5 font-semibold px-3 py-1.5 rounded-lg ${
+                  product.returnable ? "bg-[#F1F5FB] !text-[#023350]" : "bg-red-50 !text-red-700"
+                }`}
+              >
+                <i className={`fa-solid fa-rotate-left text-[12px] ${product.returnable ? "!text-[#023350]" : "!text-red-700"}`}></i>
+                {product.returnable ? `${product.returnDays || 7}-day return` : "Non-returnable"}
+              </span>
               {sku && <span className="!text-gray-400 text-xs">SKU: {sku}</span>}
             </div>
 
@@ -888,6 +901,17 @@ const ProductDetails = () => {
                 {Number(product.moq) > 1 && <span className="text-sm !text-gray-500">Min. order: {product.moq}</span>}
               </div>
             </div>
+
+            {/* Non-returnable notice, right above the buy buttons */}
+            {!product.returnable && (
+              <div className="mt-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+                <i className="fa-solid fa-circle-exclamation mt-0.5 !text-red-600"></i>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold !text-red-700">This product is non-returnable</p>
+                  <p className="text-xs !text-red-600">Once delivered, it cannot be returned or exchanged. Please check before buying.</p>
+                </div>
+              </div>
+            )}
 
             {/* Actions */}
             <div className="grid grid-cols-2 gap-3 mt-5">
@@ -1010,6 +1034,14 @@ const ProductDetails = () => {
                   <h3 className="font-bold !text-[#023350] mb-2 flex items-center gap-2">
                     <i className="fa-solid fa-rotate-left !text-primaryColor"></i> Returns & Replacements
                   </h3>
+                  <p className="mb-2 font-semibold !text-gray-800">
+                    {product.returnable
+                      ? `This product can be returned within ${product.returnDays || 7} days of delivery — request it from My Orders.`
+                      : "This product is not returnable."}
+                  </p>
+                  {product.prescriptionRequired && (
+                    <p className="mb-2">A valid prescription must be uploaded at checkout for this product.</p>
+                  )}
                   <p>
                     Returns, replacements and cancellations are handled as per our{" "}
                     <Link to="/return-policy" className="font-semibold !text-primaryColor hover:underline">Exchange & Return Policy</Link>. For any

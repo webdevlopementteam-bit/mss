@@ -44,6 +44,25 @@ const AdminOrderDetails = () => {
     useState(false);
 
   const [syncing, setSyncing] = useState(false);
+  const [returnBusy, setReturnBusy] = useState(false);
+  const [returnNote, setReturnNote] = useState("");
+
+  // Approve / reject / complete the customer's return request.
+  const updateReturn = async (status) => {
+    try {
+      setReturnBusy(true);
+      const res = await API.put(`/orders/admin/${id}/return`, { status, note: returnNote });
+      if (res.data.success) {
+        toast.success(res.data.message);
+        setReturnNote("");
+        fetchOrder();
+      }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || "Failed to update return");
+    } finally {
+      setReturnBusy(false);
+    }
+  };
 
   const fetchOrder = async () => {
     try {
@@ -247,6 +266,18 @@ const AdminOrderDetails = () => {
                     <p className="text-xs text-[var(--text-3)] mt-0.5">
                       {inr(item.price)} × {item.quantity}
                     </p>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {item.prescriptionRequired && (
+                        <span className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600">Rx required</span>
+                      )}
+                      <span
+                        className={`text-[10.5px] font-semibold px-1.5 py-0.5 rounded ${
+                          item.returnable ? "bg-emerald-500/15 text-emerald-600" : "bg-slate-500/15 text-slate-500"
+                        }`}
+                      >
+                        {item.returnable ? `${item.returnDays}-day return` : "Non-returnable"}
+                      </span>
+                    </div>
                   </div>
                   <p className="font-semibold text-[var(--text)] whitespace-nowrap">{inr(Number(item.price || 0) * Number(item.quantity || 0))}</p>
                 </div>
@@ -269,6 +300,87 @@ const AdminOrderDetails = () => {
 
         {/* RIGHT */}
         <div className="space-y-6">
+          {order.returnRequest?.status && (
+            <Card title="Return Request" icon={RefreshCw}>
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-sm text-[var(--text-3)]">
+                  Requested {new Date(order.returnRequest.requestedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                </span>
+                <span
+                  className={`text-xs font-semibold px-2.5 py-1 rounded-full capitalize ${
+                    {
+                      requested: "bg-amber-500/15 text-amber-600",
+                      approved: "bg-blue-500/15 text-blue-500",
+                      rejected: "bg-rose-500/15 text-rose-500",
+                      completed: "bg-emerald-500/15 text-emerald-600",
+                    }[order.returnRequest.status]
+                  }`}
+                >
+                  {order.returnRequest.status}
+                </span>
+              </div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">Items</p>
+              <ul className="mt-1 mb-3 space-y-1 text-sm text-[var(--text)]">
+                {order.returnRequest.items.map((it) => (
+                  <li key={it.itemIndex}>• {it.name} × {it.quantity}</li>
+                ))}
+              </ul>
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">Reason</p>
+              <p className="mt-1 text-sm text-[var(--text-2)] whitespace-pre-line">{order.returnRequest.reason}</p>
+              {order.returnRequest.adminNote && (
+                <p className="mt-3 text-sm text-[var(--text-2)]">
+                  <span className="font-semibold text-[var(--text)]">Note: </span>
+                  {order.returnRequest.adminNote}
+                </p>
+              )}
+
+              {["requested", "approved"].includes(order.returnRequest.status) && (
+                <div className="mt-4 space-y-2">
+                  <textarea
+                    rows={2}
+                    value={returnNote}
+                    onChange={(e) => setReturnNote(e.target.value)}
+                    placeholder="Note for this decision (optional)"
+                    className="input"
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    {order.returnRequest.status === "requested" && (
+                      <button
+                        type="button"
+                        disabled={returnBusy}
+                        onClick={() => updateReturn("approved")}
+                        className="h-9 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-sm font-semibold text-white disabled:opacity-50"
+                      >
+                        Approve
+                      </button>
+                    )}
+                    {order.returnRequest.status === "approved" && (
+                      <button
+                        type="button"
+                        disabled={returnBusy}
+                        onClick={() => updateReturn("completed")}
+                        className="h-9 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-sm font-semibold text-white disabled:opacity-50"
+                      >
+                        Mark Completed
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={returnBusy}
+                      onClick={() => updateReturn("rejected")}
+                      className="h-9 px-4 rounded-lg border border-rose-500/40 text-sm font-semibold text-rose-500 hover:bg-rose-500/10 disabled:opacity-50"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                  <p className="text-xs text-[var(--text-3)]">
+                    Refunds are not automatic — after the item comes back, refund the customer and set the payment status.
+                  </p>
+                </div>
+              )}
+            </Card>
+          )}
+
           {/* Status management */}
           <Card title="Order Status" icon={ClipboardCheck}>
             <div className="flex items-center justify-between mb-4">

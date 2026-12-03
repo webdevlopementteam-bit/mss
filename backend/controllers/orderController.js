@@ -109,6 +109,9 @@ const computeOrderPricing = async (orderItems, couponCode = null) => {
       price: itemPrice,
       quantity: item.quantity,
       ...(variantSnapshot ? { variant: variantSnapshot } : {}),
+      prescriptionRequired: productDoc?.prescriptionRequired === true,
+      returnable: productDoc?.returnable === true,
+      returnDays: productDoc?.returnable === true ? Number(productDoc.returnDays) || 7 : 0,
     });
   }
 
@@ -130,8 +133,12 @@ const computeOrderPricing = async (orderItems, couponCode = null) => {
 
   const totalAmount = subtotal + shippingCharge + gstAmount - discountAmount;
 
+  // Names of items that need a prescription (empty → none required).
+  const prescriptionItems = finalItems.filter((i) => i.prescriptionRequired).map((i) => i.name);
+
   return {
     finalItems,
+    prescriptionItems,
     subtotal,
     shippingCharge,
     gstAmount,
@@ -237,16 +244,9 @@ export const createOrder = async (req, res) => {
       });
     }
 
-    if (!req.file) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "Prescription is required",
-      });
-    }
-
     const {
       finalItems,
+      prescriptionItems,
       subtotal,
       shippingCharge,
       gstAmount,
@@ -255,6 +255,15 @@ export const createOrder = async (req, res) => {
       totalAmount,
       codEligible,
     } = await computeOrderPricing(orderItems, couponCode);
+
+    // A prescription is required only when at least one product in the
+    // order is marked "Prescription required" in the admin.
+    if (prescriptionItems.length > 0 && !req.file) {
+      return res.status(400).json({
+        success: false,
+        message: `Prescription is required for: ${prescriptionItems.join(", ")}`,
+      });
+    }
 
     if (paymentMethod === "cod" && !codEligible) {
       return res.status(400).json({
@@ -297,8 +306,7 @@ export const createOrder = async (req, res) => {
 
         orderItems: finalItems,
 
-        prescription:
-          req.file.path,
+        prescription: req.file ? req.file.path : "",
 
         subtotal,
 

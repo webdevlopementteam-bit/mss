@@ -11,6 +11,7 @@ import {
   getSingleOrderAdmin,
   syncOrderTracking,
 } from "../controllers/orderController.js";
+import { requestReturn, updateReturnStatus } from "../controllers/returnController.js";
 
 import {
   protect,
@@ -44,6 +45,9 @@ router.put(
   protect,
   cancelOrder
 );
+
+// Customer return request (delivered + returnable items, within the window)
+router.post("/:id/return", protect, requestReturn);
 
 // Admin
 router.get(
@@ -80,6 +84,14 @@ router.post(
   protect,
   checkPermission("manage_orders"),
   syncOrderTracking
+);
+
+// Admin: approve / reject / complete a return request
+router.put(
+  "/admin/:id/return",
+  protect,
+  checkPermission("manage_orders"),
+  updateReturnStatus
 );
 
 export default router;

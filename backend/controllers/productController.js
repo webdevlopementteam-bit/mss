@@ -161,6 +161,9 @@ export const createProduct = async (req, res) => {
       moq,
       packing,
       codAvailable,
+      prescriptionRequired,
+      returnable,
+      returnDays,
       tags,
       hasVariants,
       isPublished,
@@ -248,6 +251,9 @@ export const createProduct = async (req, res) => {
       moq,
       packing,
       codAvailable,
+      prescriptionRequired,
+      returnable,
+      returnDays,
       tags,
       hasVariants: finalHasVariants,
       slug,
@@ -610,6 +616,9 @@ export const updateProduct = async (req, res) => {
       moq,
       packing,
       codAvailable,
+      prescriptionRequired,
+      returnable,
+      returnDays,
       tags,
       hasVariants,
       isPublished,
@@ -709,6 +718,9 @@ export const updateProduct = async (req, res) => {
     if (moq) product.moq = moq;
     if (packing) product.packing = packing;
     if (typeof codAvailable !== "undefined") product.codAvailable = codAvailable;
+    if (typeof prescriptionRequired !== "undefined") product.prescriptionRequired = prescriptionRequired;
+    if (typeof returnable !== "undefined") product.returnable = returnable;
+    if (typeof returnDays !== "undefined" && [3, 7].includes(Number(returnDays))) product.returnDays = Number(returnDays);
     if (tags) product.tags = tags;
     if (typeof hasVariants !== "undefined") product.hasVariants = hasVariants;
     if (typeof isPublished !== "undefined") product.isPublished = isPublished;

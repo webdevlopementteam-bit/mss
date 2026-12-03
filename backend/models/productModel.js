@@ -142,6 +142,25 @@ const productSchema = new mongoose.Schema({
     default: true
   },
 
+  // Customer must upload a prescription at checkout when this is on.
+  prescriptionRequired: {
+    type: Boolean,
+    default: false
+  },
+
+  // Return policy: off by default; when on, the customer can request a
+  // return within returnDays of delivery.
+  returnable: {
+    type: Boolean,
+    default: false
+  },
+
+  returnDays: {
+    type: Number,
+    enum: [3, 7],
+    default: 7
+  },
+
   tags: {
     type: [String],
     default: []

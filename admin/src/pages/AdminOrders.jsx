@@ -240,6 +240,15 @@ const AdminOrders = () => {
                       <td className="px-4 py-3.5 text-right font-semibold text-[var(--text)] whitespace-nowrap">{inr(order.totalAmount)}</td>
                       <td className="px-4 py-3.5">
                         <OrderStatusBadge status={order.orderStatus} label={STATUS_LABELS[order.orderStatus]} />
+                        {order.returnRequest?.status && (
+                          <span
+                            className={`mt-1 block w-fit text-[10.5px] font-semibold px-1.5 py-0.5 rounded capitalize ${
+                              order.returnRequest.status === "requested" ? "bg-amber-500/15 text-amber-600" : "bg-slate-500/15 text-slate-500"
+                            }`}
+                          >
+                            Return {order.returnRequest.status}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3.5 text-right">
                         <span className="inline-flex items-center gap-1 text-[13px] font-medium text-[var(--primary)] opacity-70 group-hover:opacity-100">

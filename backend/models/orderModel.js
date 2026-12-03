@@ -36,6 +36,21 @@ const orderItemSchema = new mongoose.Schema(
             name: String, // human-readable snapshot, e.g. "Size: 20gm, Color: Red"
             sku: String,
         },
+
+        // Snapshots of the product's policy at the time of purchase, so later
+        // admin edits don't change what this order was sold under.
+        prescriptionRequired: {
+            type: Boolean,
+            default: false,
+        },
+        returnable: {
+            type: Boolean,
+            default: false,
+        },
+        returnDays: {
+            type: Number,
+            default: 0,
+        },
     },
     { _id: false }
 );
@@ -101,9 +116,10 @@ const orderSchema = new mongoose.Schema(
         orderItems: [orderItemSchema],
 
         // Prescription
+        // Only required when at least one item needs a prescription.
         prescription: {
-            type: String, // Cloudinary URL
-            required: true,
+            type: String, // uploaded file path
+            default: "",
         },
          invoicePdf: {
                 type: String,
@@ -225,6 +241,28 @@ const orderSchema = new mongoose.Schema(
             type: String,
             enum: ["User", "Admin"],
             default: null,
+        },
+
+        // Customer return request (one per order). Only items marked
+        // returnable, and only within their return window after delivery.
+        returnRequest: {
+            status: {
+                type: String,
+                enum: ["requested", "approved", "rejected", "completed"],
+            },
+            reason: String,
+            items: [
+                {
+                    itemIndex: Number,
+                    product: { type: mongoose.Schema.Types.ObjectId, ref: "Product" },
+                    name: String,
+                    quantity: Number,
+                    _id: false,
+                },
+            ],
+            requestedAt: Date,
+            adminNote: String,
+            resolvedAt: Date,
         },
     },
     {
