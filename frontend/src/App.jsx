@@ -29,6 +29,7 @@ import UserDashboardLayout from "./Pages/UserDashboard/Layout";
 import OrdersView from "./Pages/UserDashboard/OrdersView";
 import ProfileView from "./Pages/UserDashboard/ProfileView";
 import OrderSuccess from "./Pages/OrderSuccess";
+import ThankYou from "./Pages/ThankYou";
 
 
 const App = () => {
@@ -78,6 +79,14 @@ const App = () => {
                   element={
                     <ProtectedRoute>
                       <OrderSuccess />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/thank-you"
+                  element={
+                    <ProtectedRoute>
+                      <ThankYou />
                     </ProtectedRoute>
                   }
                 />

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import * as orderService from "../api/orderService";
 
 const formatDate = (d) =>
@@ -10,6 +10,18 @@ const OrderSuccess = () => {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const navigate = useNavigate();
+
+  // 3 seconds after the order is shown, move to /thank-you (Meta Pixel
+  // conversion page). replace: true so Back doesn't bounce the user here again.
+  useEffect(() => {
+    if (!order) return;
+    const timer = setTimeout(() => {
+      // Clean URL (/thank-you) — the order id travels in router state, not the URL.
+      navigate("/thank-you", { replace: true, state: { orderId: order._id } });
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [order, navigate]);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,6 +81,7 @@ const OrderSuccess = () => {
         <p className="text-gray-500 text-sm mb-6">
           Thank you for your order! We've received it and will start processing it shortly.
         </p>
+        <p className="text-gray-400 text-xs -mt-4 mb-6">Redirecting in 3 seconds...</p>
 
         <div className="bg-gray-50 rounded-2xl border border-gray-100 p-5 text-left space-y-3 mb-6">
           <div className="flex justify-between text-sm">
