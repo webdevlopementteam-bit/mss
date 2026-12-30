@@ -168,8 +168,11 @@ export const cancelShipment = async (awbNumbers) => {
   return data;
 };
 
-// Returns a base64-encoded shipping label so it can be stored/served inline
-// without needing a separate file-proxy endpoint.
+// Fetches the 4x6 shipping label for an AWB and returns it as a PDF Buffer.
+// Requested as base64, but read defensively: DTDC may answer with raw PDF
+// bytes, a bare base64 string, or JSON wrapping the base64 (data[0].label).
+const isPdf = (buf) => buf.length > 4 && buf.subarray(0, 4).toString() === "%PDF";
+
 export const generateLabel = async (awbNumber) => {
   const { consignment } = getUrls();
   const { data } = await axios.get(`${consignment}/shippinglabel/stream`, {
@@ -179,9 +182,34 @@ export const generateLabel = async (awbNumber) => {
       label_code: "SHIP_LABEL_4X6",
       label_format: "base64",
     },
+    responseType: "arraybuffer",
     timeout: 15000,
   });
-  return data;
+
+  const raw = Buffer.from(data);
+  if (isPdf(raw)) return raw;
+
+  const text = raw.toString("utf8").trim();
+  let base64 = text;
+  try {
+    const json = JSON.parse(text);
+    base64 =
+      (typeof json === "string" && json) ||
+      json?.data?.[0]?.label ||
+      json?.data?.label ||
+      json?.label ||
+      (typeof json?.data === "string" && json.data) ||
+      "";
+    if (!base64) {
+      throw new Error(json?.message || json?.error?.message || "DTDC returned no label");
+    }
+  } catch (err) {
+    if (!(err instanceof SyntaxError)) throw err;
+  }
+
+  const pdf = Buffer.from(base64.replace(/^data:application\/pdf;base64,/, ""), "base64");
+  if (!isPdf(pdf)) throw new Error("DTDC label response was not a PDF");
+  return pdf;
 };
 
 // Pull-based tracking (secondary/fallback to the push webhook) — requires a

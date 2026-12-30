@@ -10,6 +10,7 @@ import {
   cancelOrder,
   getSingleOrderAdmin,
   syncOrderTracking,
+  generateShippingLabel,
 } from "../controllers/orderController.js";
 import { requestReturn, updateReturnStatus } from "../controllers/returnController.js";
 
@@ -84,6 +85,13 @@ router.post(
   protect,
   checkPermission("manage_orders"),
   syncOrderTracking
+);
+
+router.post(
+  "/admin/:id/shipping-label",
+  protect,
+  checkPermission("manage_orders"),
+  generateShippingLabel
 );
 
 // Admin: approve / reject / complete a return request

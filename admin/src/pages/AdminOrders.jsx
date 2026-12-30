@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, ShoppingBag, Clock, Truck, CheckCircle2, XCircle, ChevronRight, RefreshCw } from "lucide-react";
+import { Search, ShoppingBag, Clock, Truck, CheckCircle2, XCircle, ChevronRight, RefreshCw, Printer } from "lucide-react";
 import API from "../api/axios";
 import toast from "react-hot-toast";
 import OrderStatusBadge from "../components/OrderStatusBadge";
@@ -251,9 +251,23 @@ const AdminOrders = () => {
                         )}
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        <span className="inline-flex items-center gap-1 text-[13px] font-medium text-[var(--primary)] opacity-70 group-hover:opacity-100">
-                          View <ChevronRight size={15} />
-                        </span>
+                        <div className="inline-flex items-center gap-3">
+                          {order.shippingLabel && (
+                            <a
+                              href={`${import.meta.env.VITE_IMAGE_BASE_URL}${order.shippingLabel}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              title="Download shipping label"
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1 text-[13px] font-medium text-[var(--text-2)] hover:text-[var(--primary)]"
+                            >
+                              <Printer size={15} /> Label
+                            </a>
+                          )}
+                          <span className="inline-flex items-center gap-1 text-[13px] font-medium text-[var(--primary)] opacity-70 group-hover:opacity-100">
+                            View <ChevronRight size={15} />
+                          </span>
+                        </div>
                       </td>
                     </tr>
                   );

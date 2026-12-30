@@ -15,6 +15,7 @@ import {
   MapPin,
   Package,
   Phone,
+  Printer,
   Receipt,
   RefreshCw,
   Truck,
@@ -44,6 +45,7 @@ const AdminOrderDetails = () => {
     useState(false);
 
   const [syncing, setSyncing] = useState(false);
+  const [generatingLabel, setGeneratingLabel] = useState(false);
   const [returnBusy, setReturnBusy] = useState(false);
   const [returnNote, setReturnNote] = useState("");
 
@@ -114,6 +116,21 @@ const AdminOrderDetails = () => {
         setUpdating(false);
       }
     };
+
+  const generateShippingLabel = async () => {
+    try {
+      setGeneratingLabel(true);
+      const res = await API.post(`/orders/admin/${id}/shipping-label`);
+      if (res.data.success) {
+        setOrder(res.data.order);
+        toast.success("Shipping label generated");
+      }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || "Failed to generate shipping label");
+    } finally {
+      setGeneratingLabel(false);
+    }
+  };
 
   const syncTracking = async () => {
     try {
@@ -197,6 +214,16 @@ const AdminOrderDetails = () => {
               className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-sm font-semibold text-[#fff] transition"
             >
               <Download size={16} /> Download Invoice
+            </a>
+          )}
+          {order.shippingLabel && (
+            <a
+              href={`${import.meta.env.VITE_IMAGE_BASE_URL}${order.shippingLabel}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-sm font-medium text-[var(--text)] hover:bg-[var(--hover)] transition"
+            >
+              <Printer size={16} /> Shipping Label
             </a>
           )}
         </div>
@@ -484,6 +511,25 @@ const AdminOrderDetails = () => {
                   </a>
                 )}
                 {order.trackingUrl && <p className="text-xs text-[var(--text-3)]">Enter the AWB above on the DTDC page to check status.</p>}
+                {order.shippingLabel ? (
+                  <a
+                    href={`${import.meta.env.VITE_IMAGE_BASE_URL}${order.shippingLabel}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full h-10 inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-sm font-semibold text-[#fff] transition"
+                  >
+                    <Printer size={15} /> Download Shipping Label
+                  </a>
+                ) : (
+                  <button
+                    onClick={generateShippingLabel}
+                    disabled={generatingLabel}
+                    className="w-full h-10 inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-sm font-semibold text-[#fff] transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Printer size={15} />
+                    {generatingLabel ? "Generating..." : "Generate Shipping Label"}
+                  </button>
+                )}
                 <button
                   onClick={syncTracking}
                   disabled={syncing}

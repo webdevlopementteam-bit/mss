@@ -201,6 +201,13 @@ const orderSchema = new mongoose.Schema(
             default: "",
         },
 
+        // DTDC 4x6 shipping label PDF (public path under /uploads/labels),
+        // saved automatically when the shipment is booked.
+        shippingLabel: {
+            type: String,
+            default: "",
+        },
+
         trackingUrl: {
             type: String,
             default: "",

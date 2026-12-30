@@ -10,6 +10,7 @@ import {
   DTDC_TRACKING_PAGE_URL,
 } from "../utils/dtdc.js";
 import { DTDC_SCAN_TO_ORDER_STATUS } from "../utils/dtdcStatusMap.js";
+import { saveShippingLabel } from "../utils/shippingLabel.js";
 import { validateCoupon } from "../utils/couponValidation.js";
 import {
   ORDER_STATUS,
@@ -608,6 +609,14 @@ export const updateOrderStatus = async (
           message: `Order shipped via DTDC — AWB ${awbNumber}`,
           updatedBy: "System",
         });
+
+        // Label fetch failing must not undo a booked shipment — the admin
+        // can retry from the order page ("Generate Shipping Label").
+        try {
+          order.shippingLabel = await saveShippingLabel(order);
+        } catch (labelErr) {
+          console.error("DTDC shipping label failed:", labelErr.message);
+        }
       }
     }
 
@@ -856,6 +865,41 @@ export const dtdcTrackingWebhook = async (req, res) => {
  * updating the order — fixed to run the pulled scan history through the
  * same mapping the webhook uses and actually persist any status change.
  */
+// Admin: (re)generate the DTDC shipping label for an already-shipped order —
+// for orders shipped before labels were saved, or if the automatic fetch
+// at booking time failed.
+export const generateShippingLabel = async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id);
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order not found" });
+    }
+
+    if (!order.trackingId) {
+      return res.status(400).json({
+        success: false,
+        message: "This order doesn't have a DTDC shipment booked yet.",
+      });
+    }
+
+    order.shippingLabel = await saveShippingLabel(order);
+    await order.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Shipping label generated",
+      order,
+    });
+  } catch (error) {
+    console.error("Generate shipping label error:", error.message);
+    res.status(500).json({
+      success: false,
+      message: `Could not generate shipping label: ${error.message}`,
+    });
+  }
+};
+
 export const syncOrderTracking = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id);
