@@ -817,7 +817,7 @@ const ProductDetails = () => {
                     {onSale && <p className="mt-2 font-semibold !text-green-700">You save ₹{formatINR(price - salePrice)}</p>}
                     <p className="mt-1 text-xs !text-gray-500">
                       {gstPct > 0 ? `(+ ${gstPct}% GST applicable at checkout)` : "(Inclusive of all taxes)"}
-                      {deliveryCharge > 0 && ` · Delivery ₹${formatINR(deliveryCharge)}/unit (max ₹${MAX_DELIVERY_CHARGE})`}
+                      {deliveryCharge > 0 && ` · Delivery ₹${formatINR(deliveryCharge)}/unit (max ₹${MAX_DELIVERY_CHARGE} per order)`}
                     </p>
                   </>
                 )}
@@ -1026,7 +1026,7 @@ const ProductDetails = () => {
                   </h3>
                   <ul className="space-y-1.5 list-disc pl-5">
                     <li>Delivered across India with tracked courier shipping.</li>
-                    <li>{deliveryCharge > 0 ? `Delivery charge for this product: ₹${formatINR(deliveryCharge)} per unit, up to a maximum of ₹${MAX_DELIVERY_CHARGE}.` : "No separate delivery charge on this product."}</li>
+                    <li>{deliveryCharge > 0 ? `Delivery charge for this product: ₹${formatINR(deliveryCharge)} per unit; total delivery on an order never exceeds ₹${MAX_DELIVERY_CHARGE}.` : "No separate delivery charge on this product."}</li>
                     <li>{product.codAvailable === false ? "Cash on Delivery is not available for this product." : "Cash on Delivery available."}</li>
                     {gstPct > 0 && <li>GST of {gstPct}% is added at checkout.</li>}
                   </ul>

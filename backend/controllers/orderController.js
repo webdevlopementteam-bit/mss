@@ -21,7 +21,7 @@ import {
   isFinalStatus,
 } from "../utils/orderStatus.js";
 
-// Max delivery charge per product line, however many units are ordered.
+// Max delivery charge for the whole cart/order, however many products/units.
 const MAX_DELIVERY_CHARGE = 200;
 
 // Resolves each cart line item against the real Product/Variant records and
@@ -93,18 +93,15 @@ const computeOrderPricing = async (orderItems, couponCode = null) => {
 
     // GST is a per-product percentage (set in the admin), applied to this
     // line's subtotal; deliveryCharge is per unit — multiplied by quantity
-    // but capped at MAX_DELIVERY_CHARGE per product line (₹30 × 8 = ₹240 →
-    // ₹200). Keep in sync with frontend/src/utils/shipping.js. Variants don't carry their own
+    // and summed; the whole order is capped at MAX_DELIVERY_CHARGE below.
+    // Keep in sync with frontend/src/utils/shipping.js. Variants don't carry their own
     // gst/deliveryCharge/codAvailable, so all three always come from the
     // parent product.
     if (productDoc) {
       gstAmount += (lineSubtotal * (Number(productDoc.gst) || 0)) / 100;
       const perUnitDelivery = Number(productDoc.deliveryCharge) || 0;
       if (perUnitDelivery > 0) {
-        shippingCharge += Math.min(
-          perUnitDelivery * item.quantity,
-          MAX_DELIVERY_CHARGE
-        );
+        shippingCharge += perUnitDelivery * item.quantity;
       }
       if (productDoc.codAvailable === false) codEligible = false;
       productIds.push(productDoc._id);
@@ -125,6 +122,9 @@ const computeOrderPricing = async (orderItems, couponCode = null) => {
   }
 
   gstAmount = Math.round(gstAmount * 100) / 100;
+
+  // Whole-cart delivery cap: e.g. ₹90 × 3 = ₹270 → ₹200; 3 products → still max ₹200.
+  shippingCharge = Math.min(shippingCharge, MAX_DELIVERY_CHARGE);
 
   let discountAmount = 0;
   let appliedCouponCode = "";

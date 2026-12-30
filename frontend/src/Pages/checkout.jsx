@@ -102,7 +102,7 @@ const Checkout = () => {
 
   // Shipping and GST are per-product values set in the admin panel (Delivery
   // Charge, GST %) — not a flat storefront-wide fee. Delivery charge is per
-  // unit × quantity, capped at ₹200 per product line; GST is a
+  // unit × quantity, whole cart capped at ₹200; GST is a
   // percentage applied to that line's subtotal. The backend recomputes both
   // authoritatively from the real product record at order-creation time —
   // these are just the matching estimate shown before the user places the order.
