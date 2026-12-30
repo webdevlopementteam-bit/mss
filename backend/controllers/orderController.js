@@ -21,6 +21,9 @@ import {
   isFinalStatus,
 } from "../utils/orderStatus.js";
 
+// Max delivery charge per product line, however many units are ordered.
+const MAX_DELIVERY_CHARGE = 200;
+
 // Resolves each cart line item against the real Product/Variant records and
 // computes the authoritative pricing — shared by createOrder and
 // createRazorpayOrder so a price is never trusted from the client and the
@@ -89,14 +92,20 @@ const computeOrderPricing = async (orderItems, couponCode = null) => {
     subtotal += lineSubtotal;
 
     // GST is a per-product percentage (set in the admin), applied to this
-    // line's subtotal; deliveryCharge is a flat per-product handling fee
-    // (not multiplied by quantity — it represents the cost to ship this
-    // product type, not a per-unit fee). Variants don't carry their own
+    // line's subtotal; deliveryCharge is per unit — multiplied by quantity
+    // but capped at MAX_DELIVERY_CHARGE per product line (₹30 × 8 = ₹240 →
+    // ₹200). Keep in sync with frontend/src/utils/shipping.js. Variants don't carry their own
     // gst/deliveryCharge/codAvailable, so all three always come from the
     // parent product.
     if (productDoc) {
       gstAmount += (lineSubtotal * (Number(productDoc.gst) || 0)) / 100;
-      shippingCharge += Number(productDoc.deliveryCharge) || 0;
+      const perUnitDelivery = Number(productDoc.deliveryCharge) || 0;
+      if (perUnitDelivery > 0) {
+        shippingCharge += Math.min(
+          perUnitDelivery * item.quantity,
+          MAX_DELIVERY_CHARGE
+        );
+      }
       if (productDoc.codAvailable === false) codEligible = false;
       productIds.push(productDoc._id);
       categoryIds.push(...(productDoc.category || []));

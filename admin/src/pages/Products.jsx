@@ -1512,7 +1512,7 @@ setSubcategories(sc.data.data || []);
                 </div>
 
                 <div>
-                  <label className="label">Delivery Charge</label>
+                  <label className="label">Delivery Charge (per unit, max ₹200 per product)</label>
                   <input
                     className="input"
                     value={form.deliveryCharge || ""}

@@ -10,6 +10,7 @@ import { toast } from "react-toastify";
 import * as orderService from "../api/orderService";
 import API from "../api/axios";
 import { loadRazorpayScript } from "../utils/loadRazorpay";
+import { getCartDeliveryCharge } from "../utils/shipping";
 
 const IMG_URL = import.meta.env.VITE_IMAGE_BASE_URL; // ✅ add this
 
@@ -100,14 +101,14 @@ const Checkout = () => {
   );
 
   // Shipping and GST are per-product values set in the admin panel (Delivery
-  // Charge, GST %) — not a flat storefront-wide fee. Delivery charge is a flat
-  // handling fee per product line (not multiplied by quantity); GST is a
+  // Charge, GST %) — not a flat storefront-wide fee. Delivery charge is per
+  // unit × quantity, capped at ₹200 per product line; GST is a
   // percentage applied to that line's subtotal. The backend recomputes both
   // authoritatively from the real product record at order-creation time —
   // these are just the matching estimate shown before the user places the order.
   const shipping = useMemo(
     () =>
-      cart.reduce((acc, item) => acc + (Number(item.deliveryCharge) || 0), 0),
+      getCartDeliveryCharge(cart),
     [cart],
   );
   const gst = useMemo(

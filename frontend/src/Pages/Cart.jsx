@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useShop, getCartLineId, getLineUnitPrice, getProductId } from "../context/ShopContext";
 import { PageHeader, EmptyState } from "../components/ui/PageHeader";
 import { formatINR } from "../components/ui/productUtils";
+import { getCartDeliveryCharge } from "../utils/shipping";
 
 const IMG_URL = import.meta.env.VITE_IMAGE_BASE_URL;
 
@@ -22,10 +23,9 @@ export default function Cart() {
 
   const subtotal = cart.reduce((total, item) => total + getLineUnitPrice(item) * item.quantity, 0);
   const itemCount = cart.reduce((total, item) => total + item.quantity, 0);
-  // Delivery charge is a flat per-product handling fee set in the admin panel
-  // (not multiplied by quantity — it's the cost to ship that product type),
-  // summed across the distinct products in the cart.
-  const shipping = cart.reduce((total, item) => total + (Number(item.deliveryCharge) || 0), 0);
+  // Delivery charge (set per product in the admin panel) is per unit ×
+  // quantity, capped at ₹200 per product — see utils/shipping.js.
+  const shipping = getCartDeliveryCharge(cart);
   const total = subtotal + shipping;
 
   if (cart.length === 0) {
