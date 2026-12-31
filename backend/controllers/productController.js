@@ -315,7 +315,7 @@ export const getAllProduct = async (req, res) => {
 
       andConditions.push({
         $or: [
-          { title: { $regex: search, $options: "i" } },
+          { title: { $regex: escapeRegex(search), $options: "i" } },
           /^\d+$/.test(search) ? { hsn: Number(search) } : null
         ].filter(Boolean)
       });

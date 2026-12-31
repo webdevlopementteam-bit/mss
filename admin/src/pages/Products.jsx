@@ -1581,9 +1581,11 @@ setSubcategories(sc.data.data || []);
 
                 <div>
                   <label className="label">Weight (per unit)</label>
-                  <div className="flex gap-2">
+                  {/* grid, not flex: .input forces width:100%, which squashed the
+                      number box to nothing next to the unit dropdown. */}
+                  <div className="grid grid-cols-[minmax(0,1fr)_88px] gap-2">
                     <input
-                      className="input flex-1 min-w-0"
+                      className="input"
                       placeholder="e.g. 250"
                       value={form.weight || ""}
                       onChange={(e) => {
@@ -1596,7 +1598,7 @@ setSubcategories(sc.data.data || []);
                       }}
                     />
                     <select
-                      className="input w-20 shrink-0"
+                      className="input"
                       value={form.weightUnit || "g"}
                       onChange={(e) => setForm({ ...form, weightUnit: e.target.value })}
                     >

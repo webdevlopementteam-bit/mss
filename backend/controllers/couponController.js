@@ -1,6 +1,7 @@
 import Coupon from "../models/couponModel.js";
 import fs from "fs";
 import { validateCoupon } from "../utils/couponValidation.js";
+import escapeRegex from "../utils/escapeRegex.js";
 
 // 🔹 CREATE COUPON
 export const createCoupon = async (req, res) => {
@@ -117,7 +118,7 @@ export const getAllCoupons = async (req, res) => {
     const search = req.query.search || "";
 
     const query = {
-      couponName: { $regex: search, $options: "i" },
+      couponName: { $regex: escapeRegex(search), $options: "i" },
     };
 
     const total = await Coupon.countDocuments(query);

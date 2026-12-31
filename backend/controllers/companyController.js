@@ -1,5 +1,6 @@
 import Company from "../models/companyModel.js";
 import fs from "fs";
+import escapeRegex from "../utils/escapeRegex.js";
 
 export const createCompany = async (req, res) => {
   try {
@@ -12,7 +13,7 @@ export const createCompany = async (req, res) => {
     }
 
     const existing = await Company.findOne({
-      name: { $regex: `^${name}$`, $options: "i" },
+      name: { $regex: `^${escapeRegex(name)}$`, $options: "i" },
     });
 
     if (existing) {
@@ -46,7 +47,7 @@ export const getAllCompany = async (req, res) => {
     const search = req.query.search || "";
 
     const query = {
-      name: { $regex: search, $options: "i" },
+      name: { $regex: escapeRegex(search), $options: "i" },
     };
 
     const total = await Company.countDocuments(query);

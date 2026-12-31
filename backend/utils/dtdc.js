@@ -179,16 +179,29 @@ const isPdf = (buf) => buf.length > 4 && buf.subarray(0, 4).toString() === "%PDF
 
 export const generateLabel = async (awbNumber) => {
   const { consignment } = getUrls();
-  const { data } = await axios.get(`${consignment}/shippinglabel/stream`, {
-    headers: consignmentHeaders(),
-    params: {
-      reference_number: awbNumber,
-      label_code: "SHIP_LABEL_4X6",
-      label_format: "base64",
-    },
-    responseType: "arraybuffer",
-    timeout: 15000,
-  });
+  let data;
+  try {
+    ({ data } = await axios.get(`${consignment}/shippinglabel/stream`, {
+      headers: consignmentHeaders(),
+      params: {
+        reference_number: awbNumber,
+        label_code: "SHIP_LABEL_4X6",
+        label_format: "base64",
+      },
+      responseType: "arraybuffer",
+      timeout: 15000,
+    }));
+  } catch (err) {
+    // The body is an arraybuffer here, so decode it to surface DTDC's own
+    // reason (e.g. a 401 for an API key without label access) in logs/UI.
+    const status = err.response?.status;
+    const body = err.response?.data ? Buffer.from(err.response.data).toString("utf8").slice(0, 300) : "";
+    throw new Error(
+      `DTDC label API ${status ? `returned ${status}` : "request failed"}` +
+        ` (env: ${process.env.DTDC_ENV === "production" ? "production" : "staging"})` +
+        (body ? `: ${body}` : `: ${err.message}`)
+    );
+  }
 
   const raw = Buffer.from(data);
   if (isPdf(raw)) return raw;

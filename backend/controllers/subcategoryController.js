@@ -1,5 +1,6 @@
 import Subcategory from "../models/subcategoryModel.js";
 import fs from "fs";
+import escapeRegex from "../utils/escapeRegex.js";
 
 // 🔹 slug generator
 const slugify = (text) =>
@@ -56,7 +57,7 @@ export const getAllSubcategory = async (req, res) => {
     const search = req.query.search || "";
 
     const query = {
-      name: { $regex: search, $options: "i" },
+      name: { $regex: escapeRegex(search), $options: "i" },
     };
 
     if (req.query.category) {

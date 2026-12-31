@@ -1,6 +1,7 @@
 import Pincode from "../models/pincodeModel.js";
 import fs from "fs";
 import csv from "csv-parser";
+import escapeRegex from "../utils/escapeRegex.js";
 
 export const createPincode = async (req, res) => {
   try {
@@ -43,7 +44,7 @@ export const getAllPincode = async (req, res) => {
     const search = req.query.search || "";
 
     const query = {
-      pincode: { $regex: search, $options: "i" },
+      pincode: { $regex: escapeRegex(search), $options: "i" },
     };
     const total = await Pincode.countDocuments(query);
     const pincode = await Pincode.find(query)

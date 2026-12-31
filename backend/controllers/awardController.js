@@ -1,5 +1,6 @@
 import Award from "../models/awardModel.js";
 import fs from "fs";
+import escapeRegex from "../utils/escapeRegex.js";
 
 // 🔹 CREATE
 export const createAward = async (req, res) => {
@@ -39,7 +40,7 @@ export const getAllAward = async (req, res) => {
     const search = req.query.search || "";
 
     const query = {
-      name: { $regex: search, $options: "i" },
+      name: { $regex: escapeRegex(search), $options: "i" },
     };
 
     const total = await Award.countDocuments(query);

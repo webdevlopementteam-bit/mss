@@ -1,4 +1,5 @@
 import Attribute from "../models/attributeModel.js";
+import escapeRegex from "../utils/escapeRegex.js";
 
 // 🔹 helper: clean variants
 const cleanVariants = (variants) => {
@@ -20,7 +21,7 @@ export const createAttribute = async (req, res) => {
     const cleanedVariants = cleanVariants(variants);
 
     const existing = await Attribute.findOne({
-      title: { $regex: `^${title}$`, $options: "i" },
+      title: { $regex: `^${escapeRegex(title)}$`, $options: "i" },
     });
 
     if (existing) {
@@ -56,7 +57,7 @@ export const getAllAttribute = async (req, res) => {
     const search = req.query.search || "";
 
     const query = {
-      title: { $regex: search, $options: "i" },
+      title: { $regex: escapeRegex(search), $options: "i" },
     };
 
     const total = await Attribute.countDocuments(query);
@@ -122,7 +123,7 @@ export const updateAttribute = async (req, res) => {
     // title update (with duplicate check)
     if (title) {
       const existing = await Attribute.findOne({
-        title: { $regex: `^${title}$`, $options: "i" },
+        title: { $regex: `^${escapeRegex(title)}$`, $options: "i" },
         _id: { $ne: req.params.id },
       });
 

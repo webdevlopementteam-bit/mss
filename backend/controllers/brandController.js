@@ -1,5 +1,6 @@
 import Brand from "../models/brandModel.js";
 import fs from "fs";
+import escapeRegex from "../utils/escapeRegex.js";
 
 // 🔹 CREATE
 export const createBrands = async (req, res) => {
@@ -15,7 +16,7 @@ export const createBrands = async (req, res) => {
 
     // duplicate check (case insensitive)
     const existing = await Brand.findOne({
-      name: { $regex: `^${name}$`, $options: "i" },
+      name: { $regex: `^${escapeRegex(name)}$`, $options: "i" },
     });
 
     if (existing) {
@@ -52,7 +53,7 @@ export const getAllBrand = async (req, res) => {
     const search = req.query.search || "";
 
     const query = {
-      name: { $regex: search, $options: "i" },
+      name: { $regex: escapeRegex(search), $options: "i" },
     };
 
     if (typeof req.query.isPublished !== "undefined") {

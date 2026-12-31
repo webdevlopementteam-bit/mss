@@ -17,6 +17,7 @@ import {
 import { sendOtpSms } from "../utils/fast2sms.js";
 import { isValidMobile, isValidEmail, isValidPassword } from "../utils/validators.js";
 import { verifyGoogleToken } from "../utils/googleAuth.js";
+import escapeRegex from "../utils/escapeRegex.js";
 
 const OTP_EXPIRY_MINUTES = 5;
 const RESEND_COOLDOWN_SECONDS = 30;
@@ -567,9 +568,9 @@ export const getAllUsers = asyncHandler(async (req, res) => {
 
   if (search) {
     filter.$or = [
-      { name: { $regex: search, $options: "i" } },
-      { email: { $regex: search, $options: "i" } },
-      { mobile: { $regex: search, $options: "i" } },
+      { name: { $regex: escapeRegex(search), $options: "i" } },
+      { email: { $regex: escapeRegex(search), $options: "i" } },
+      { mobile: { $regex: escapeRegex(search), $options: "i" } },
     ];
   }
   if (authProvider) filter.authProvider = authProvider;
