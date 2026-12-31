@@ -11,6 +11,12 @@ const LOGO_PATH = path.join(__dirname, "..", "assets", "logo-invoice.png");
 // embedded and used everywhere instead of Helvetica/Helvetica-Bold.
 const FONT_REGULAR_PATH = path.join(__dirname, "..", "assets", "Inter-Regular.ttf");
 const FONT_BOLD_PATH = path.join(__dirname, "..", "assets", "Inter-SemiBold.ttf");
+// Italic serif close to the lettering of "MSS" in the logo, used only for
+// the company name in the header (SIL OFL — see assets/EBGaramond-OFL.txt).
+const FONT_BRAND_PATH = path.join(__dirname, "..", "assets", "EBGaramond-SemiBoldItalic.ttf");
+// Upright cut of the same family, used only for the "&" in the name so it
+// matches the plain serif ampersand on the company's signage.
+const FONT_BRAND_AMP_PATH = path.join(__dirname, "..", "assets", "EBGaramond-SemiBold.ttf");
 
 // Static business details printed on every invoice.
 const COMPANY = {
@@ -137,6 +143,8 @@ const generateOrderPdf = (order) => {
 
     doc.registerFont("Inter", FONT_REGULAR_PATH);
     doc.registerFont("Inter-Bold", FONT_BOLD_PATH);
+    doc.registerFont("Brand", FONT_BRAND_PATH);
+    doc.registerFont("BrandAmp", FONT_BRAND_AMP_PATH);
 
     const M = 36;
     const pageW = doc.page.width;
@@ -166,13 +174,19 @@ const generateOrderPdf = (order) => {
     if (hasLogo) doc.image(LOGO_PATH, M, y, { width: LOGO_W });
 
     // Company name beside the logo, ® superscript at its top right.
-    const NAME_SIZE = 15;
+    const NAME_SIZE = 20;
     const nameX = hasLogo ? M + LOGO_W + 10 : M;
-    const nameY = y + (LOGO_H - NAME_SIZE) / 2 - 1;
-    doc.font("Inter-Bold").fontSize(NAME_SIZE).fillColor(COLORS.text);
-    const nameW = doc.widthOfString(COMPANY.name);
-    doc.text(COMPANY.name, nameX, nameY, { lineBreak: false });
-    text("®", nameX + nameW + 1, nameY - 3, { size: 7.5, lineBreak: false });
+    const nameY = y + (LOGO_H - NAME_SIZE) / 2 - 2;
+    // Drawn in pieces so the "&" can use the upright font while the rest of
+    // the name stays italic.
+    const nameParts = COMPANY.name.split(/(&)/).filter(Boolean);
+    let partX = nameX;
+    nameParts.forEach((part) => {
+      doc.font(part === "&" ? "BrandAmp" : "Brand").fontSize(NAME_SIZE).fillColor(COLORS.text);
+      doc.text(part, partX, nameY, { lineBreak: false });
+      partX += doc.widthOfString(part);
+    });
+    text("®", partX + 2, nameY - 1, { size: 7.5, lineBreak: false });
 
     // Right: document title + invoice meta.
     const metaW = 200;

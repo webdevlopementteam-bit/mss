@@ -1583,7 +1583,7 @@ setSubcategories(sc.data.data || []);
                   <label className="label">Weight (per unit)</label>
                   {/* grid, not flex: .input forces width:100%, which squashed the
                       number box to nothing next to the unit dropdown. */}
-                  <div className="grid grid-cols-[minmax(0,1fr)_88px] gap-2">
+                  <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 88px", gap: "8px" }}>
                     <input
                       className="input"
                       placeholder="e.g. 250"
