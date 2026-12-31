@@ -22,9 +22,6 @@ import {
   isFinalStatus,
 } from "../utils/orderStatus.js";
 
-// Max delivery charge for the whole cart/order, however many products/units.
-const MAX_DELIVERY_CHARGE = 200;
-
 // Resolves each cart line item against the real Product/Variant records and
 // computes the authoritative pricing — shared by createOrder and
 // createRazorpayOrder so a price is never trusted from the client and the
@@ -40,6 +37,9 @@ const computeOrderPricing = async (orderItems, couponCode = null) => {
   const finalItems = [];
   const productIds = [];
   const categoryIds = [];
+  // Units per product across all its lines (variants count together), for
+  // the admin-set "max order quantity" check.
+  const qtyByProduct = new Map();
 
   for (const item of orderItems) {
     let variantDoc = null;
@@ -93,8 +93,8 @@ const computeOrderPricing = async (orderItems, couponCode = null) => {
     subtotal += lineSubtotal;
 
     // GST is a per-product percentage (set in the admin), applied to this
-    // line's subtotal; deliveryCharge is per unit — multiplied by quantity
-    // and summed; the whole order is capped at MAX_DELIVERY_CHARGE below.
+    // line's subtotal; deliveryCharge is per unit × quantity, capped at the
+    // product's maxDeliveryCharge when the admin has set one (0 = no cap).
     // Keep in sync with frontend/src/utils/shipping.js. Variants don't carry their own
     // gst/deliveryCharge/codAvailable, so all three always come from the
     // parent product.
@@ -102,11 +102,18 @@ const computeOrderPricing = async (orderItems, couponCode = null) => {
       gstAmount += (lineSubtotal * (Number(productDoc.gst) || 0)) / 100;
       const perUnitDelivery = Number(productDoc.deliveryCharge) || 0;
       if (perUnitDelivery > 0) {
-        shippingCharge += perUnitDelivery * item.quantity;
+        const lineDelivery = perUnitDelivery * item.quantity;
+        const maxDelivery = Number(productDoc.maxDeliveryCharge) || 0;
+        shippingCharge += maxDelivery > 0 ? Math.min(lineDelivery, maxDelivery) : lineDelivery;
       }
       if (productDoc.codAvailable === false) codEligible = false;
       productIds.push(productDoc._id);
       categoryIds.push(...(productDoc.category || []));
+
+      const key = productDoc._id.toString();
+      const entry = qtyByProduct.get(key) || { doc: productDoc, qty: 0 };
+      entry.qty += Number(item.quantity) || 0;
+      qtyByProduct.set(key, entry);
     }
 
     finalItems.push({
@@ -122,10 +129,17 @@ const computeOrderPricing = async (orderItems, couponCode = null) => {
     });
   }
 
-  gstAmount = Math.round(gstAmount * 100) / 100;
+  // Admin-set per-product order limit (0 = no limit).
+  for (const { doc, qty } of qtyByProduct.values()) {
+    const maxQty = Number(doc.maxOrderQuantity) || 0;
+    if (maxQty > 0 && qty > maxQty) {
+      const err = new Error(`You can order at most ${maxQty} unit(s) of "${doc.title}" in one order.`);
+      err.status = 400;
+      throw err;
+    }
+  }
 
-  // Whole-cart delivery cap: e.g. ₹90 × 3 = ₹270 → ₹200; 3 products → still max ₹200.
-  shippingCharge = Math.min(shippingCharge, MAX_DELIVERY_CHARGE);
+  gstAmount = Math.round(gstAmount * 100) / 100;
 
   let discountAmount = 0;
   let appliedCouponCode = "";
@@ -583,7 +597,8 @@ export const updateOrderStatus = async (
       let awbNumber = null;
       if (orderStatus === "packed") {
         try {
-          ({ awbNumber } = await createShipment(order));
+          const weightKg = await getOrderWeightKg(order);
+          ({ awbNumber } = await createShipment(order, { weightKg }));
         } catch (shipErr) {
           return res.status(400).json({
             success: false,
@@ -865,6 +880,27 @@ export const dtdcTrackingWebhook = async (req, res) => {
  * updating the order — fixed to run the pulled scan history through the
  * same mapping the webhook uses and actually persist any status change.
  */
+// Total shipping weight of an order in kg: each product's weight (set in the
+// admin, per unit, in g or kg) × quantity. Returns null when any item's
+// product has no weight set, so DTDC falls back to the default weight
+// instead of being sent a too-low partial total.
+const getOrderWeightKg = async (order) => {
+  const ids = (order.orderItems || []).map((it) => it.product?._id || it.product).filter(Boolean);
+  if (ids.length !== (order.orderItems || []).length) return null;
+
+  const products = await Product.find({ _id: { $in: ids } }).select("weight weightUnit");
+  const byId = new Map(products.map((p) => [p._id.toString(), p]));
+
+  let totalKg = 0;
+  for (const it of order.orderItems) {
+    const p = byId.get((it.product?._id || it.product).toString());
+    const w = Number(p?.weight) || 0;
+    if (w <= 0) return null;
+    totalKg += (p.weightUnit === "kg" ? w : w / 1000) * (Number(it.quantity) || 0);
+  }
+  return totalKg > 0 ? totalKg : null;
+};
+
 // Admin: (re)generate the DTDC shipping label for an already-shipped order —
 // for orders shipped before labels were saved, or if the automatic fetch
 // at booking time failed.

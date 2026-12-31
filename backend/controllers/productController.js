@@ -157,6 +157,10 @@ export const createProduct = async (req, res) => {
       fsn,
       hsn,
       deliveryCharge,
+      weight,
+      weightUnit,
+      maxDeliveryCharge,
+      maxOrderQuantity,
       referenceNo,
       moq,
       packing,
@@ -247,6 +251,10 @@ export const createProduct = async (req, res) => {
       fsn,
       hsn,
       deliveryCharge,
+      weight,
+      weightUnit,
+      maxDeliveryCharge,
+      maxOrderQuantity,
       referenceNo,
       moq,
       packing,
@@ -612,6 +620,10 @@ export const updateProduct = async (req, res) => {
       fsn,
       hsn,
       deliveryCharge,
+      weight,
+      weightUnit,
+      maxDeliveryCharge,
+      maxOrderQuantity,
       referenceNo,
       moq,
       packing,
@@ -714,6 +726,11 @@ export const updateProduct = async (req, res) => {
     if (typeof fsn !== "undefined") product.fsn = fsn;
     if (hsn) product.hsn = hsn;
     if (deliveryCharge) product.deliveryCharge = deliveryCharge;
+    // Checked against undefined so the admin can clear weight back to 0.
+    if (typeof weight !== "undefined") product.weight = Number(weight) || 0;
+    if (typeof maxDeliveryCharge !== "undefined") product.maxDeliveryCharge = Number(maxDeliveryCharge) || 0;
+    if (typeof maxOrderQuantity !== "undefined") product.maxOrderQuantity = Number(maxOrderQuantity) || 0;
+    if (weightUnit === "g" || weightUnit === "kg") product.weightUnit = weightUnit;
     if (referenceNo) product.referenceNo = referenceNo;
     if (moq) product.moq = moq;
     if (packing) product.packing = packing;
@@ -864,6 +881,10 @@ export const exportProductsCSV = async (req, res) => {
         moq: p.moq,
         packing: p.packing,
         deliveryCharge: p.deliveryCharge,
+        weight: p.weight,
+        weightUnit: p.weightUnit,
+        maxDeliveryCharge: p.maxDeliveryCharge,
+        maxOrderQuantity: p.maxOrderQuantity,
         referenceNo: p.referenceNo,
         codAvailable: p.codAvailable,
         isPublished: p.isPublished,
@@ -1125,6 +1146,10 @@ const normalizeImportRow = (row) => {
     moq: toNumber(getCell(row, ["moq"]), 1),
     packing: cleanText(getCell(row, ["packing"])),
     deliveryCharge: toNumber(getCell(row, ["deliveryCharge", "DeliveryCharge"])),
+    weight: toNumber(getCell(row, ["weight", "Weight"])),
+    maxDeliveryCharge: toNumber(getCell(row, ["maxDeliveryCharge", "MaxDeliveryCharge"])),
+    maxOrderQuantity: toNumber(getCell(row, ["maxOrderQuantity", "MaxOrderQuantity"])),
+    weightUnit: String(getCell(row, ["weightUnit", "WeightUnit"]) || "").trim().toLowerCase() === "kg" ? "kg" : "g",
     referenceNo: cleanText(getCell(row, ["referenceNo", "product Refrence No", "productRefrenceNo"])),
     images: splitList(getCell(row, ["images"])),
     category: cleanText(getCell(row, ["category"])),
@@ -1189,6 +1214,10 @@ const importProductRows = async (rows) => {
         moq: row.moq,
         packing: row.packing,
         deliveryCharge: row.deliveryCharge,
+        weight: row.weight,
+        weightUnit: row.weightUnit,
+        maxDeliveryCharge: row.maxDeliveryCharge,
+        maxOrderQuantity: row.maxOrderQuantity,
         referenceNo: row.referenceNo,
         category: [categoryDoc._id],
         subcategory: subcategoryDoc?._id,

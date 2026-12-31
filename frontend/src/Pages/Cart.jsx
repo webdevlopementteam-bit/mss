@@ -24,7 +24,7 @@ export default function Cart() {
   const subtotal = cart.reduce((total, item) => total + getLineUnitPrice(item) * item.quantity, 0);
   const itemCount = cart.reduce((total, item) => total + item.quantity, 0);
   // Delivery charge (set per product in the admin panel) is per unit ×
-  // quantity, whole cart capped at ₹200 — see utils/shipping.js.
+  // quantity, capped at the product's max delivery charge — see utils/shipping.js.
   const shipping = getCartDeliveryCharge(cart);
   const total = subtotal + shipping;
 

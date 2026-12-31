@@ -111,6 +111,34 @@ const productSchema = new mongoose.Schema({
     default: 0
   },
 
+  // Cap on this product's delivery charge (deliveryCharge × quantity).
+  // 0 = no cap. e.g. ₹90/unit, max ₹250 → 3 units = ₹250 (not ₹270).
+  maxDeliveryCharge: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
+
+  // Most units of this product one order may contain. 0 = no limit.
+  maxOrderQuantity: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
+
+  // Shipping weight of one unit, in weightUnit (0 = not set).
+  weight: {
+    type: Number,
+    default: 0,
+    min: 0
+  },
+
+  weightUnit: {
+    type: String,
+    enum: ["g", "kg"],
+    default: "g"
+  },
+
   gst: {
     type: Number,
     required: true,

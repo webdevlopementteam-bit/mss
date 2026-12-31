@@ -79,6 +79,10 @@ export default function Products() {
     metaKeywords: "",
     slug: "",
     deliveryCharge: "",
+    weight: "",
+    weightUnit: "g",
+    maxDeliveryCharge: "",
+    maxOrderQuantity: "",
     company: "",
     images: [],
     preview: [],
@@ -118,6 +122,10 @@ export default function Products() {
       slug: "",
       company: "",
       deliveryCharge: "",
+      weight: "",
+      weightUnit: "g",
+      maxDeliveryCharge: "",
+      maxOrderQuantity: "",
       images: [],
       preview: [],
       codAvailable: true,
@@ -290,6 +298,9 @@ setSubcategories(sc.data.data || []);
             "gst",
             "moq",
             "deliveryCharge",
+            "weight",
+            "maxDeliveryCharge",
+            "maxOrderQuantity",
             "hasVariants",
             "homeSections", // ✅ ADD THIS
             "specifications",
@@ -320,6 +331,9 @@ setSubcategories(sc.data.data || []);
       fd.append("gst", Number(form.gst || 0));
       fd.append("moq", Number(form.moq || 0));
       fd.append("deliveryCharge", Number(form.deliveryCharge || 0));
+      fd.append("weight", Number(form.weight || 0));
+      fd.append("maxDeliveryCharge", Number(form.maxDeliveryCharge || 0));
+      fd.append("maxOrderQuantity", Number(form.maxOrderQuantity || 0));
 
     
 
@@ -439,6 +453,10 @@ setSubcategories(sc.data.data || []);
       gst: product.gst?.toString() || "",
       moq: product.moq?.toString() || "",
       deliveryCharge: product.deliveryCharge?.toString() || "",
+      weight: product.weight ? product.weight.toString() : "",
+      weightUnit: product.weightUnit || "g",
+      maxDeliveryCharge: product.maxDeliveryCharge ? product.maxDeliveryCharge.toString() : "",
+      maxOrderQuantity: product.maxOrderQuantity ? product.maxOrderQuantity.toString() : "",
       referenceNo: product.referenceNo || "",
       fsn: product.fsn || "",
       hsn: product.hsn?.toString() || "",
@@ -1512,7 +1530,7 @@ setSubcategories(sc.data.data || []);
                 </div>
 
                 <div>
-                  <label className="label">Delivery Charge (per unit, max ₹200 per order)</label>
+                  <label className="label">Delivery Charge (per unit)</label>
                   <input
                     className="input"
                     value={form.deliveryCharge || ""}
@@ -1525,6 +1543,67 @@ setSubcategories(sc.data.data || []);
                       setForm({ ...form, deliveryCharge: val });
                     }}
                   />
+                </div>
+
+                <div>
+                  <label className="label">Max Delivery Charge</label>
+                  <input
+                    className="input"
+                    placeholder="Empty = no limit"
+                    value={form.maxDeliveryCharge || ""}
+                    onChange={(e) => {
+                      const val = e.target.value;
+
+                      // only numbers allow
+                      if (!/^\d*$/.test(val)) return;
+
+                      setForm({ ...form, maxDeliveryCharge: val });
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label className="label">Max Order Quantity</label>
+                  <input
+                    className="input"
+                    placeholder="Empty = no limit"
+                    value={form.maxOrderQuantity || ""}
+                    onChange={(e) => {
+                      const val = e.target.value;
+
+                      // only numbers allow
+                      if (!/^\d*$/.test(val)) return;
+
+                      setForm({ ...form, maxOrderQuantity: val });
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label className="label">Weight (per unit)</label>
+                  <div className="flex gap-2">
+                    <input
+                      className="input flex-1 min-w-0"
+                      placeholder="e.g. 250"
+                      value={form.weight || ""}
+                      onChange={(e) => {
+                        const val = e.target.value;
+
+                        // numbers with up to 3 decimals, e.g. 0.25
+                        if (!/^\d*\.?\d{0,3}$/.test(val)) return;
+
+                        setForm({ ...form, weight: val });
+                      }}
+                    />
+                    <select
+                      className="input w-20 shrink-0"
+                      value={form.weightUnit || "g"}
+                      onChange={(e) => setForm({ ...form, weightUnit: e.target.value })}
+                    >
+                      <option value="g">g</option>
+                      <option value="kg">kg</option>
+                    </select>
+                  </div>
                 </div>
 
                 {/* <div>

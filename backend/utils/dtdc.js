@@ -68,9 +68,10 @@ const validatePayload = (c) => {
 // ---- Booking ---------------------------------------------------------------
 
 // Books a single-piece forward shipment for an order and returns the AWB
-// (reference_number) DTDC assigns. Weight/dimensions use env-configured
-// defaults since individual products don't carry real weight/size data yet.
-export const createShipment = async (order) => {
+// (reference_number) DTDC assigns. Weight is the order's real weight in kg
+// when the caller could work it out from the products (weightKg), otherwise
+// the env default; dimensions are still fixed defaults.
+export const createShipment = async (order, { weightKg } = {}) => {
   const { consignment } = getUrls();
   const isCod = order.paymentMethod === "cod";
   const customerPhone = cleanPhone(order.customerInfo?.phone);
@@ -85,7 +86,10 @@ export const createShipment = async (order) => {
     width: "20.0",
     height: "10.0",
     weight_unit: "kg",
-    weight: String(process.env.DTDC_DEFAULT_WEIGHT_KG || "1.0"),
+    weight:
+      Number(weightKg) > 0
+        ? Number(weightKg).toFixed(3)
+        : String(process.env.DTDC_DEFAULT_WEIGHT_KG || "1.0"),
     declared_value: String(Math.round(order.totalAmount || 0)),
     num_pieces: "1",
     origin_details: {

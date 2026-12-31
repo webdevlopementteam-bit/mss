@@ -1,21 +1,14 @@
 // Delivery charge rule (must match backend/controllers/orderController.js):
-// each product's deliveryCharge (set in admin) is per unit × quantity, summed
-// across the cart, and the WHOLE CART's delivery is capped at
-// MAX_DELIVERY_CHARGE. e.g. ₹30 × 3 = ₹90; ₹90 × 3 = ₹270 → ₹200.
-export const MAX_DELIVERY_CHARGE = 200;
-
-export const getLineDeliveryCharge = (deliveryCharge, quantity) => {
-  const perUnit = Number(deliveryCharge) || 0;
-  const qty = Number(quantity) || 0;
-  if (perUnit <= 0 || qty <= 0) return 0;
-  return perUnit * qty;
+// a product's deliveryCharge (set in admin) is per unit × quantity, capped at
+// that product's maxDeliveryCharge when the admin has set one (0 = no cap).
+// e.g. ₹30/unit, no max: 3 units → ₹90. ₹90/unit, max ₹250: 3 units → ₹250.
+export const getLineDeliveryCharge = (item) => {
+  const perUnit = Number(item.deliveryCharge) || 0;
+  const qty = Number(item.quantity) || 0;
+  const max = Number(item.maxDeliveryCharge) || 0;
+  const line = perUnit * qty;
+  return max > 0 ? Math.min(line, max) : line;
 };
 
 export const getCartDeliveryCharge = (cart) =>
-  Math.min(
-    cart.reduce(
-      (total, item) => total + getLineDeliveryCharge(item.deliveryCharge, item.quantity),
-      0
-    ),
-    MAX_DELIVERY_CHARGE
-  );
+  cart.reduce((total, item) => total + getLineDeliveryCharge(item), 0);

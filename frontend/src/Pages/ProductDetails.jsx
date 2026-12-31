@@ -9,7 +9,6 @@ import { toast } from "react-toastify";
 import { setPageMeta, resetPageMeta } from "../utils/pageMeta";
 import { ProductRail } from "../components/ui/ProductRail";
 import { formatINR } from "../components/ui/productUtils";
-import { MAX_DELIVERY_CHARGE } from "../utils/shipping";
 import { FaqAccordion } from "../components/ui/FaqAccordion";
 
 const IMG_URL = import.meta.env.VITE_IMAGE_BASE_URL;
@@ -613,6 +612,8 @@ const ProductDetails = () => {
   const isWishlisted = wishlist.some((item) => getProductId(item) === getProductId(product));
   const gstPct = Number(product.gst) || 0;
   const deliveryCharge = Number(product.deliveryCharge) || 0;
+  const maxDeliveryCharge = Number(product.maxDeliveryCharge) || 0;
+  const maxOrderQty = Number(product.maxOrderQuantity) || 0;
 
   // Admin-authored free-form spec sheet — per-variant for variable products,
   // per-product otherwise (see backend/models/{productModel,variantModel}.js).
@@ -647,8 +648,7 @@ const ProductDetails = () => {
       toast.error("This item is out of stock");
       return false;
     }
-    addToCart(product, isVariable ? selectedVariant : undefined, quantity);
-    return true;
+    return addToCart(product, isVariable ? selectedVariant : undefined, quantity) !== false;
   };
 
   const handleBuyNow = () => {
@@ -817,7 +817,7 @@ const ProductDetails = () => {
                     {onSale && <p className="mt-2 font-semibold !text-green-700">You save ₹{formatINR(price - salePrice)}</p>}
                     <p className="mt-1 text-xs !text-gray-500">
                       {gstPct > 0 ? `(+ ${gstPct}% GST applicable at checkout)` : "(Inclusive of all taxes)"}
-                      {deliveryCharge > 0 && ` · Delivery ₹${formatINR(deliveryCharge)}/unit (max ₹${MAX_DELIVERY_CHARGE} per order)`}
+                      {deliveryCharge > 0 && ` · Delivery ₹${formatINR(deliveryCharge)}/unit${maxDeliveryCharge > 0 ? ` (max ₹${formatINR(maxDeliveryCharge)})` : ""}`}
                     </p>
                   </>
                 )}
@@ -891,7 +891,13 @@ const ProductDetails = () => {
                   <span className="w-12 h-full flex items-center justify-center border-x border-gray-200 font-bold !text-gray-900">{quantity}</span>
                   <button
                     type="button"
-                    onClick={() => setQuantity((q) => q + 1)}
+                    onClick={() => {
+                      if (maxOrderQty > 0 && quantity >= maxOrderQty) {
+                        toast.error(`You can order at most ${maxOrderQty} of this product`);
+                        return;
+                      }
+                      setQuantity((q) => q + 1);
+                    }}
                     className="w-12 h-full flex items-center justify-center hover:bg-gray-50 rounded-r-xl"
                     aria-label="Increase quantity"
                   >
@@ -900,6 +906,7 @@ const ProductDetails = () => {
                 </div>
                 {product.packing && <span className="text-sm !text-gray-700">Pack: {product.packing}</span>}
                 {Number(product.moq) > 1 && <span className="text-sm !text-gray-500">Min. order: {product.moq}</span>}
+                {maxOrderQty > 0 && <span className="text-sm !text-gray-500">Max. order: {maxOrderQty}</span>}
               </div>
             </div>
 
@@ -1026,7 +1033,7 @@ const ProductDetails = () => {
                   </h3>
                   <ul className="space-y-1.5 list-disc pl-5">
                     <li>Delivered across India with tracked courier shipping.</li>
-                    <li>{deliveryCharge > 0 ? `Delivery charge for this product: ₹${formatINR(deliveryCharge)} per unit; total delivery on an order never exceeds ₹${MAX_DELIVERY_CHARGE}.` : "No separate delivery charge on this product."}</li>
+                    <li>{deliveryCharge > 0 ? `Delivery charge for this product: ₹${formatINR(deliveryCharge)} per unit${maxDeliveryCharge > 0 ? `, up to a maximum of ₹${formatINR(maxDeliveryCharge)}` : ""}.` : "No separate delivery charge on this product."}</li>
                     <li>{product.codAvailable === false ? "Cash on Delivery is not available for this product." : "Cash on Delivery available."}</li>
                     {gstPct > 0 && <li>GST of {gstPct}% is added at checkout.</li>}
                   </ul>

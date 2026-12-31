@@ -51,6 +51,22 @@ export const ShopProvider = ({ children }) => {
   const addToCart = (product, variant, qty = 1) => {
     const lineId = getCartLineId(product, variant);
     const exists = cart.find((item) => getCartLineId(item, item.variant) === lineId);
+
+    // Admin-set max order quantity per product (all its variants together);
+    // the backend enforces the same limit when the order is placed.
+    const maxQty = Number(product.maxOrderQuantity) || 0;
+    if (maxQty > 0) {
+      const inCart = unitsOfProductInCart(getProductId(product));
+      if (inCart >= maxQty) {
+        toast.error(`You can order at most ${maxQty} of ${product.title ?? product.name}`);
+        return false;
+      }
+      if (inCart + qty > maxQty) {
+        qty = maxQty - inCart;
+        toast.info(`Only ${maxQty} allowed per order — added ${qty}`);
+      }
+    }
+
     if (exists) {
       setCart(
         cart.map((item) =>
@@ -64,7 +80,17 @@ export const ShopProvider = ({ children }) => {
       setCart([...cart, { ...product, variant, quantity: qty }]);
       toast.success(`${product.title ?? product.name} added to cart 🛒`);
     }
+    return true;
   };
+
+  const unitsOfProductInCart = (productId, exceptLineId = null) =>
+    cart
+      .filter(
+        (item) =>
+          getProductId(item) === productId &&
+          (exceptLineId == null || getCartLineId(item, item.variant) !== exceptLineId)
+      )
+      .reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
 
   const removeFromCart = (lineId) => {
     setCart(cart.filter((item) => getCartLineId(item, item.variant) !== lineId));
@@ -77,6 +103,15 @@ export const ShopProvider = ({ children }) => {
   // ✅ Added: update quantity directly from Cart page
   const updateQuantity = (lineId, newQty) => {
     if (newQty < 1) return; // safety guard
+    const line = cart.find((item) => getCartLineId(item, item.variant) === lineId);
+    const maxQty = Number(line?.maxOrderQuantity) || 0;
+    if (line && maxQty > 0 && newQty > line.quantity) {
+      const others = unitsOfProductInCart(getProductId(line), lineId);
+      if (others + newQty > maxQty) {
+        toast.error(`You can order at most ${maxQty} of ${line.title ?? line.name}`);
+        return;
+      }
+    }
     setCart(
       cart.map((item) =>
         getCartLineId(item, item.variant) === lineId ? { ...item, quantity: newQty } : item
